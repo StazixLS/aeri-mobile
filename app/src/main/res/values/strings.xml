@@ -257,6 +257,8 @@
     <string name="sign_in_title">Sign in to YouTube Music</string>
     <string name="sign_in_loading">Loading…</string>
     <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_in_phone_account">Use an account on this phone</string>
+    <string name="sign_in_phone_account_detail">Pick it from the list, and its address is filled in on Google\'s page.</string>
     <string name="sign_in_explain">Your likes, playlists, albums, artists and history, from your YouTube Music account.</string>
     <string name="sign_in_privacy">Google\'s own sign-in page opens, and the app never sees your password. Afterwards the app keeps the session encrypted on this phone, and the page\'s data is wiped.</string>
     <string name="sign_in_pitch">Sign in for your YouTube Music library</string>

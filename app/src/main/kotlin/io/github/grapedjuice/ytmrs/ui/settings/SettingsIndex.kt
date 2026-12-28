@@ -41,6 +41,7 @@ internal fun hasLink(model: AppModel) = model.services.link.available
 internal val settingEntries: List<SettingEntry> = listOf(
     // Account
     SettingEntry(SettingsPage.Account, R.string.sign_in, "log in login google account youtube", shown = ::signedOut),
+    SettingEntry(SettingsPage.Account, R.string.sign_in_phone_account, "log in login google account email address device pick choose", or = R.string.sign_in, shown = ::signedOut),
     SettingEntry(SettingsPage.Account, R.string.sign_out, "log out logout google account", shown = { !signedOut(it) }),
     SettingEntry(SettingsPage.Account, R.string.grp_channels, "channel brand account switch", shown = ::severalChannels),
 
