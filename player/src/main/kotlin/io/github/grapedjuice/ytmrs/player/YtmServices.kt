@@ -241,6 +241,8 @@ class YtmServices private constructor(context: Context) {
         }
         // The downloads' files are read from disk once, before a song asks whether it is one.
         scope.launch { offline.cache }
+        // Open the played-songs cache before the first play.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { songCache.open() }
         // The download manager lives on the main thread.
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch { playbackPrefs.wifiOnly.collect { offline.setWifiOnly(it) } }
         // The quality is picked for each song as it resolves: by the setting, and by whether the

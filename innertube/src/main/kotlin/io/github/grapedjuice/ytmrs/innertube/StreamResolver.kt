@@ -80,7 +80,7 @@ class NeedsAccount(val refused: Refused) : IOException("sign in to play this son
 
 /**
  * Picks the stream for a song: visionOS's file first, iOS Producer for what visionOS calls
- * not available, and HLS once file URLs have been cut off on this network. Signed in, a
+ * not available, and HLS for a while after file URLs were cut off on this network. Signed in, a
  * song refused signed out (Premium-only, age-restricted) is asked for again as the account
  * before giving up, and the account's own uploads are asked for that way from the start:
  * as the Samsung TV and the Cobalt TV (their URLs solved with the player script, with
@@ -96,10 +96,10 @@ class StreamResolver(
     val players = PlayerApi(api)
 
     /**
-     * Set once a file URL was refused (HTTP 403) even after fresh URLs: this network cuts
-     * visionOS files off, so play HLS first from now on.
+     * When a visionOS file URL was last refused (HTTP 403) even after fresh URLs, null if never:
+     * for ten minutes from then this network is taken to cut those files off, and HLS is played first.
      */
-    @Volatile var visionosHls: Boolean = false
+    @Volatile private var visionosRefusedAt: Long? = null
 
     /**
      * The format a song is picked in, asked for at each resolve (the quality setting, and the
@@ -117,11 +117,17 @@ class StreamResolver(
 
     private val refusals = ConcurrentHashMap<String, Long>()
 
-    /** Remembers for ten minutes that [source] refused [videoId]'s stream. */
+    /**
+     * Remembers for ten minutes that [source] refused [videoId]'s stream. A refusal from
+     * [Source.VisionOs] also puts every song on HLS first, for ten minutes from the latest one.
+     */
     fun noteRefusal(videoId: String, source: Source) {
         refusals["$videoId|$source"] = clock()
-        if (source == Source.VisionOs) visionosHls = true
+        if (source == Source.VisionOs) visionosRefusedAt = clock()
     }
+
+    /** Whether songs are played over HLS first just now, where there is no Opus to be had. */
+    val onHls: Boolean get() = visionosRefusedAt?.let { clock() - it < REFUSAL_KEPT_MS } == true
 
     private fun refused(videoId: String, source: Source): Boolean {
         val at = refusals["$videoId|$source"] ?: return false
@@ -152,7 +158,7 @@ class StreamResolver(
             return signedIn(videoId, want, uploaded = true) ?: throw IOException("the account's upload couldn't be resolved")
         }
         high(videoId, asked)?.let { return it }
-        if (hls && visionosHls && !refused(videoId, Source.VisionOsHls)) {
+        if (hls && onHls && !refused(videoId, Source.VisionOsHls)) {
             try {
                 return Resolved.Hls(players.hlsAudio(videoId, api.visitorData()))
             } catch (e: Refused) {

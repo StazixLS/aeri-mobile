@@ -139,9 +139,10 @@ fun LyricsOptionsSheet(ui: Ui, state: PlayerState) {
         // Source.
         val set = (song.load as? Load.Ready)?.value
         val sources = set?.let { order.available(it) }.orEmpty()
-        Text(
+        val around = Modifier.padding(top = 12.dp, bottom = 4.dp)
+        if (LocalSpec.current.style == LookStyle.Material) SheetGroupTitle(stringResource(R.string.source), around) else Text(
             stringResource(R.string.source).uppercase(java.util.Locale.US), color = Ytm.dim, style = tight(12.sp, FontWeight.Bold),
-            letterSpacing = 0.06.em, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+            letterSpacing = 0.06.em, modifier = around,
         )
         if (sources.isNotEmpty()) {
             for (s in sources) {

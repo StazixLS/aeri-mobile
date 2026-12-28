@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -67,6 +68,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -87,14 +89,15 @@ import io.github.grapedjuice.ytmrs.ui.lyrics.LyricDp
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricShare
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricSize
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsColumn
+import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsFont
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsStyle
 import io.github.grapedjuice.ytmrs.ui.lyrics.PlainLyrics
 import io.github.grapedjuice.ytmrs.ui.lyrics.edgeAlpha
 import io.github.grapedjuice.ytmrs.ui.lyrics.edgeZone
-import io.github.grapedjuice.ytmrs.ui.lyrics.lyricsFont
 import io.github.grapedjuice.ytmrs.ui.lyrics.rememberLaid
 import io.github.grapedjuice.ytmrs.ui.lyrics.rememberLyricsInk
 import io.github.grapedjuice.ytmrs.ui.lyrics.rememberLyricsStyle
+import io.github.grapedjuice.ytmrs.ui.material.materialTonal
 import io.github.grapedjuice.ytmrs.ui.material.playShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -313,9 +316,14 @@ private fun Modifier.fadedEnds(em: Float, gone: () -> Int): Modifier = this
 /** How many straight pieces the curve of a faded end is drawn in. */
 private const val FADE_STEPS = 8
 
+/** How far the header's buttons are from the screen's edges; the cover's place there goes by it too ([CoverStage]). */
+@Composable
+internal fun lyricsBarSide(): Dp = if (isGlass()) 20.dp else 6.dp
+
 @Composable
 private fun LyricsTopBar(ui: Ui, state: PlayerState, song: SongLyrics?, sync: LyricsSync) {
-    Row(Modifier.statusBarsPadding().fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Circles of glass can be seen, so they line up with what is under them; plain icons do with less room around them.
+    Row(Modifier.statusBarsPadding().fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = lyricsBarSide()), verticalAlignment = Alignment.CenterVertically) {
         LyricsIcon(Icons.ChevronDown, stringResource(R.string.close_lyrics), 40.dp) { ui.closeLyrics() }
         // Room for the cover, which flies here as a 44 thumbnail.
         Spacer(Modifier.width(58.dp))
@@ -323,19 +331,23 @@ private fun LyricsTopBar(ui: Ui, state: PlayerState, song: SongLyrics?, sync: Ly
             Text(state.title.orEmpty(), color = PText, style = tight(14.5.sp, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(state.artist.orEmpty(), color = PDim, style = tight(12.5.sp, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (song?.lyrics != null) {
-                    Spacer(Modifier.width(6.dp))
-                    SyncBadge(sync)
-                }
+                if (song?.lyrics != null) Box(Modifier.whereArtistFits().padding(start = 6.dp)) { SyncBadge(sync) }
             }
         }
         val context = LocalContext.current
-        LyricsIcon(LyricsIcons.Expand, stringResource(R.string.lyrics_sideways), 40.dp, enabled = song?.lyrics != null) { openLyricsSideways(context) }
-        // Circles of glass are as large as each other and stand apart, each with its 48 to touch.
+        // Circles of glass are as large as each other and stand apart, from the names too, each with its 48 to touch.
         val glass = isGlass()
+        if (glass) Spacer(Modifier.width(8.dp))
+        LyricsIcon(LyricsIcons.Expand, stringResource(R.string.lyrics_sideways), 40.dp, enabled = song?.lyrics != null) { openLyricsSideways(context) }
         if (glass) Spacer(Modifier.width(8.dp))
         LyricsIcon(Icons.Sliders, stringResource(R.string.lyrics_options), if (glass) 40.dp else 44.dp, enabled = song != null) { ui.show(Sheet.LyricsOptions) }
     }
+}
+
+/** Leaves the badge out where it would take the room the artist needs beside it. */
+private fun Modifier.whereArtistFits(): Modifier = layout { badge, room ->
+    val p = badge.measure(room.copy(maxWidth = Constraints.Infinity))
+    if (room.maxWidth - p.width < 36.dp.roundToPx()) layout(0, 0) {} else layout(p.width, p.height) { p.place(0, 0) }
 }
 
 /** "Word synced", "Line synced" or "Not synced", on a gray tag. */
@@ -349,7 +361,7 @@ fun SyncBadge(sync: LyricsSync, color: Color = PText) {
             Icon(Icons.Check, contentDescription = null, tint = color, modifier = Modifier.size(11.dp))
             Spacer(Modifier.width(3.dp))
         }
-        Text(stringResource(sync.label()), color = color, style = tight(10.5.sp, FontWeight.Bold))
+        Text(stringResource(sync.label()), color = color, style = tight(10.5.sp, FontWeight.Bold), maxLines = 1, softWrap = false)
     }
 }
 
@@ -380,14 +392,19 @@ internal fun LyricsIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, l
     }
 }
 
-/** A button with words over the player's background: a light wash, or a piece of glass in the look that has it. */
+/** A button with words over the player's background: a light wash, a piece of glass in the look that has it, or Material's tonal button, where the words are in `chipSelFg`. */
 @Composable
 internal fun Modifier.playerPill(onClick: () -> Unit): Modifier {
-    val glass = isGlass()
+    val style = LocalSpec.current.style
     val press = remember { MutableInteractionSource() }
     val shape = Ytm.corners.button(24)
-    return then(if (glass) Modifier.playerGlass(shape, press) else Modifier.clip(shape).background(PText.copy(alpha = 0.14f)))
-        .clickable(press, indication = if (glass) null else LocalIndication.current, role = Role.Button, onClick = onClick)
+    val drawn = when (style) {
+        LookStyle.Aeri -> Modifier.clip(shape).background(PText.copy(alpha = 0.14f))
+        LookStyle.Material -> Modifier.materialTonal(shape, press)
+        LookStyle.Glass -> Modifier.playerGlass(shape, press)
+    }
+    // The other two show the press by themselves.
+    return then(drawn).clickable(press, indication = if (style == LookStyle.Aeri) LocalIndication.current else null, role = Role.Button, onClick = onClick)
 }
 
 /** The shape of a few lines while the lyrics load. */
@@ -410,13 +427,14 @@ private fun NoLyrics(modifier: Modifier, onSearch: (() -> Unit)?) {
         Text(stringResource(R.string.no_lyrics_note), color = PDim, fontSize = 14.sp, textAlign = TextAlign.Center)
         if (onSearch == null) return@Column
         Spacer(Modifier.height(16.dp))
+        val ink = if (LocalSpec.current.style == LookStyle.Material) Ytm.chipSelFg else PText
         Row(
             Modifier.heightIn(min = 48.dp).playerPill(onSearch).padding(start = 16.dp, end = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Search, contentDescription = null, tint = PText, modifier = Modifier.size(18.dp))
+            Icon(Icons.Search, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.lyrics_search), color = PText, style = tight(14.5.sp, FontWeight.Bold))
+            Text(stringResource(R.string.lyrics_search), color = ink, style = tight(14.5.sp, lookWeight(FontWeight.Bold)))
         }
     }
 }
@@ -474,7 +492,7 @@ private fun LyricsBody(
     } else {
         val translation = remember(options.translation, options.target) { { line: LyricLine -> if (options.translation) translationOf(line, options.target) else null } }
         PlainLyrics(
-            lyrics, LyricSize.plain(width.value, options.scale, LocalDensity.current.fontScale), FontWeight(LyricsLook.WEIGHTS[options.weight]), lyricsFont(), ink, margin,
+            lyrics, LyricSize.plain(width.value, options.scale, LocalDensity.current.fontScale), FontWeight(LyricsLook.WEIGHTS[options.weight]), LyricsFont, ink, margin,
             romanization = options.romanization, translation = translation, picked = picked, onLine = tap, onHold = pick,
             align = style.align, spacing = style.spacing, scroll = plain,
         )

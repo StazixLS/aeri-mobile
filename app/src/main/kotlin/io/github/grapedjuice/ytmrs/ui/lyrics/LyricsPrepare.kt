@@ -36,10 +36,9 @@ internal fun rememberLyricsStyle(width: Dp, options: LyricsOptions, language: St
     val density = LocalDensity.current
     val motion = LocalMotion.current
     val fonts = LocalFontFamilyResolver.current
-    val family = lyricsFont()
     val weight = LyricsLook.WEIGHTS[options.weight]
-    val faces = remember(fonts, family, weight) {
-        fun face(at: Int) = fonts.resolveAsTypeface(family, FontWeight(at)).value
+    val faces = remember(fonts, weight) {
+        fun face(at: Int) = fonts.resolveAsTypeface(LyricsFont, FontWeight(at)).value
         LyricsFaces(main = face(weight), small = face(600), plain = face(400), background = face(if (options.weight == LyricsOptions().weight) 600 else weight))
     }
     val room = width.coerceAtLeast(1.dp)

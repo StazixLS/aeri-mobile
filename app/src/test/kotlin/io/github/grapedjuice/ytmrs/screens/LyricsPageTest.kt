@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.screens
 
+import android.graphics.Typeface
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.BroadcastFrameClock
@@ -15,10 +16,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.res.ResourcesCompat
+import androidx.test.core.app.ApplicationProvider
+import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.LyricLine
 import io.github.grapedjuice.ytmrs.innertube.LyricWord
 import io.github.grapedjuice.ytmrs.innertube.Lyrics
@@ -26,9 +35,11 @@ import io.github.grapedjuice.ytmrs.innertube.LyricsProvider
 import io.github.grapedjuice.ytmrs.innertube.LyricsSet
 import io.github.grapedjuice.ytmrs.innertube.LyricsSync
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.innertube.UnisonCredit
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.ui.Follow
 import io.github.grapedjuice.ytmrs.ui.Load
+import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.LyricsFade
 import io.github.grapedjuice.ytmrs.ui.LyricsMotion
 import io.github.grapedjuice.ytmrs.ui.LyricsOptions
@@ -36,6 +47,7 @@ import io.github.grapedjuice.ytmrs.ui.LyricsPane
 import io.github.grapedjuice.ytmrs.ui.Motion
 import io.github.grapedjuice.ytmrs.ui.SongLyrics
 import io.github.grapedjuice.ytmrs.ui.SongLyricsPrefs
+import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsFaces
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsStyle
 import io.github.grapedjuice.ytmrs.ui.lyrics.rememberLyricsStyle
 import io.github.grapedjuice.ytmrs.ui.lyricsClock
@@ -259,6 +271,45 @@ class LyricsPageTest {
         assertTrue(styles.getValue(LyricsMotion.Glide).moves)
         assertEquals(styles[LyricsMotion.Glide], styles[LyricsMotion.Spring])
         assertFalse(styles.getValue(LyricsMotion.Fade).moves)
+    }
+
+    /** In [style], whose other texts may be in another type, all of the lyrics are in Inter: the lines ExtraBold, what is around them Regular. */
+    private fun isInInter(style: LookStyle) {
+        val lyrics = Lyrics(
+            listOf(LyricLine(0, 0, "Made-up line of a song")), LyricsSync.None, LyricsProvider.UnisonPlain,
+            songwriters = listOf("A. Writer"), credit = UnisonCredit("made-up", "someone", "key"),
+        )
+        val song = SongLyrics(Track("made-up", "Made-up song"), Load.Ready(LyricsSet(listOf(lyrics))), lyrics, SongLyricsPrefs(), LyricsOptions(), into = null) {}
+        var timed: LyricsStyle? = null
+        screen.show(style) {
+            timed = rememberLyricsStyle(379.dp, song.shown, null)
+            Pane(song)
+        }
+        repeat(3) { screen.mainClock.advanceTimeByFrame() }
+        val regular = face(R.font.inter_regular)
+        val extraBold = face(R.font.inter_extrabold)
+        assertEquals(LyricsFaces(extraBold, face(R.font.inter_semibold), regular), timed!!.faces)
+        assertEquals(extraBold, typeOf("Made-up line of a song"))
+        for (words in listOf("These lyrics aren't synced", "Written by A. Writer", "Lyrics from Unison", " · ", "submitted by someone")) assertEquals(words, regular, typeOf(words))
+    }
+
+    @Test
+    fun aeriLyricsAreInInter() = isInInter(LookStyle.Aeri)
+
+    @Test
+    fun materialLyricsAreInInter() = isInInter(LookStyle.Material)
+
+    @Test
+    fun glassLyricsAreInInter() = isInInter(LookStyle.Glass)
+
+    private fun face(id: Int): Typeface = ResourcesCompat.getFont(ApplicationProvider.getApplicationContext(), id)!!
+
+    /** The typeface [words] are laid out in. */
+    private fun typeOf(words: String): Any {
+        val laid = ArrayList<TextLayoutResult>()
+        screen.onNodeWithText(words, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laid) }
+        val input = laid.single().layoutInput
+        return input.fontFamilyResolver.resolve(input.style.fontFamily, input.style.fontWeight ?: FontWeight.Normal).value
     }
 
     private companion object {

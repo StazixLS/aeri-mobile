@@ -139,6 +139,10 @@ class PlaybackPrefs(context: Context) {
 
     /** The last song plays on when the app opens. */
     val resumeOnOpen: StateFlow<Boolean> = _resumeOnOpen.asStateFlow()
+    private val _stopWhenClosed = MutableStateFlow(false)
+
+    /** Swiping the app away in recent apps stops the music. */
+    val stopWhenClosed: StateFlow<Boolean> = _stopWhenClosed.asStateFlow()
     private val _skipOnDislike = MutableStateFlow(false)
 
     /** Dislike goes on to the next song once the dislike is kept (off, as on the desktop). */
@@ -219,6 +223,7 @@ class PlaybackPrefs(context: Context) {
             _downloadLiked.value = prefs.getBoolean(DOWNLOAD_LIKED, false)
             _fadePause.value = prefs.getBoolean(FADE_PAUSE, true)
             _resumeOnOpen.value = prefs.getBoolean(RESUME_ON_OPEN, false)
+            _stopWhenClosed.value = prefs.getBoolean(STOP_WHEN_CLOSED, false)
             _pickUpQueue.value = prefs.getBoolean(PICK_UP_QUEUE, true)
             _skipOnDislike.value = prefs.getBoolean(SKIP_ON_DISLIKE, false)
             _youtubeLinks.value = prefs.getBoolean(YOUTUBE_LINKS, false)
@@ -349,6 +354,11 @@ class PlaybackPrefs(context: Context) {
         scope.launch { prefs.edit { putBoolean(RESUME_ON_OPEN, on) } }
     }
 
+    fun setStopWhenClosed(on: Boolean) {
+        _stopWhenClosed.value = on
+        scope.launch { prefs.edit { putBoolean(STOP_WHEN_CLOSED, on) } }
+    }
+
     fun setSkipOnDislike(on: Boolean) {
         _skipOnDislike.value = on
         scope.launch { prefs.edit { putBoolean(SKIP_ON_DISLIKE, on) } }
@@ -418,6 +428,7 @@ class PlaybackPrefs(context: Context) {
         const val DOWNLOAD_LIKED = "downloadLiked"
         const val FADE_PAUSE = "fadeWhenPausing"
         const val RESUME_ON_OPEN = "resumeOnOpen"
+        const val STOP_WHEN_CLOSED = "stopWhenClosed"
         const val PICK_UP_QUEUE = "pickUpQueue"
         const val SKIP_ON_DISLIKE = "skipOnDislike"
         const val YOUTUBE_LINKS = "youtubeLinks"

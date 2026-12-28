@@ -433,6 +433,44 @@ class HighQualityTest {
     }
 
     @Test
+    fun aRefusedFilePutsOtherSongsOnHlsForTenMinutes() = runBlocking {
+        var now = 0L
+        val player = """{"playabilityStatus":{"status":"OK"},"streamingData":{
+            "hlsManifestUrl":"https://manifest.googlevideo.com/master.m3u8","adaptiveFormats":[${formats(251, 140)}]}}"""
+        val master = "#EXTM3U\n#EXT-X-MEDIA:URI=\"https://manifest.googlevideo.com/234.m3u8\",TYPE=AUDIO,GROUP-ID=\"234\"\n"
+        val media = "#EXTM3U\n#EXTINF:5.0,\nhttps://rr1.googlevideo.com/segment\n#EXT-X-ENDLIST\n"
+        val http = FakeHttp { req ->
+            when {
+                req.isPage() -> 200 to page
+                req.url.encodedPath == "/youtubei/v1/player" -> 200 to player
+                req.url.encodedPath == "/master.m3u8" -> 200 to master
+                req.url.encodedPath == "/234.m3u8" -> 200 to media
+                else -> 404 to ""
+            }
+        }
+        val res = StreamResolver(InnerTube(http.client), clock = { now })
+        suspend fun itag() = (res.resolve("song2") as Resolved.File).stream.itag
+        assertEquals(251, itag(), "nothing refused yet")
+        assertFalse(res.onHls)
+        res.noteRefusal("song1", Source.VisionOs)
+        now = StreamResolver.REFUSAL_KEPT_MS - 1
+        assertTrue(res.onHls)
+        assertTrue(res.resolve("song2") is Resolved.Hls)
+        now = StreamResolver.REFUSAL_KEPT_MS
+        assertFalse(res.onHls)
+        assertEquals(251, itag())
+        // Another refusal starts the ten minutes over.
+        res.noteRefusal("song1", Source.VisionOs)
+        now += StreamResolver.REFUSAL_KEPT_MS / 2
+        res.noteRefusal("song3", Source.VisionOs)
+        val latest = now
+        now = latest + StreamResolver.REFUSAL_KEPT_MS - 1
+        assertTrue(res.resolve("song2") is Resolved.Hls)
+        now = latest + StreamResolver.REFUSAL_KEPT_MS
+        assertEquals(251, itag())
+    }
+
+    @Test
     fun reportingAPlayPingsTheStatsUrlWithTheNonce() = runBlocking {
         val player = """{"playabilityStatus":{"status":"OK"},"playbackTracking":{
             "videostatsPlaybackUrl":{"baseUrl":"https://s.youtube.com/api/stats/playback?docid=abc"},

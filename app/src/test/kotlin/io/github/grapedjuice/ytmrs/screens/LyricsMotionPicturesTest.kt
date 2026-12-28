@@ -62,6 +62,7 @@ import io.github.grapedjuice.ytmrs.ui.lyrics.LyricShare
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricSize
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsCredits
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsFaces
+import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsFont
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsInk
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsLine
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsPages
@@ -74,7 +75,6 @@ import io.github.grapedjuice.ytmrs.ui.lyrics.QuadPainter
 import io.github.grapedjuice.ytmrs.ui.lyrics.RowAlign
 import io.github.grapedjuice.ytmrs.ui.lyrics.creditTexts
 import io.github.grapedjuice.ytmrs.ui.lyrics.drawLyricsLine
-import io.github.grapedjuice.ytmrs.ui.lyrics.lyricsFont
 import io.github.grapedjuice.ytmrs.ui.lyrics.rememberLyricsInk
 import io.github.grapedjuice.ytmrs.ui.lyrics.step
 import io.github.grapedjuice.ytmrs.ui.uiFont
@@ -666,7 +666,7 @@ class LyricsMotionPicturesTest {
         mode(mode)
         screen.show(style) {
             PlainLyrics(
-                lyrics, LyricSize.plain(411f - 2 * LyricDp.MARGIN, 1f, 1f), FontWeight.ExtraBold, lyricsFont(), rememberLyricsInk(), LyricDp.MARGIN.dp,
+                lyrics, LyricSize.plain(411f - 2 * LyricDp.MARGIN, 1f, 1f), FontWeight.ExtraBold, LyricsFont, rememberLyricsInk(), LyricDp.MARGIN.dp,
                 romanization = true, translation = { it.translations["en"] }, picked = null, onLine = {}, onHold = {},
                 align = RowAlign.Left, spacing = 1f, scroll = rememberScrollState(),
             )

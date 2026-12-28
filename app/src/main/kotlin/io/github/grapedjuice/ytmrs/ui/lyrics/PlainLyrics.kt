@@ -75,7 +75,7 @@ internal fun PlainLyrics(
     lyrics: Lyrics,
     size: Float,
     weight: FontWeight,
-    family: FontFamily?,
+    family: FontFamily,
     ink: LyricsInk,
     margin: Dp,
     romanization: Boolean,
@@ -104,7 +104,7 @@ internal fun PlainLyrics(
     }
     val credits = creditTexts(lyrics)
     Column(modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = margin), horizontalAlignment = align.column()) {
-        Text(stringResource(R.string.lyrics_unsynced), color = PDim, fontSize = LyricDp.PLAIN_NOTE.sp, textAlign = align.text())
+        Text(stringResource(R.string.lyrics_unsynced), color = PDim, fontSize = LyricDp.PLAIN_NOTE.sp, fontFamily = family, textAlign = align.text())
         Spacer(Modifier.height(LyricDp.PLAIN_NOTE_GAP.dp))
         lyrics.lines.forEachIndexed { i, line ->
             val text = LyricsTiming.lineText(line)
@@ -122,10 +122,10 @@ internal fun PlainLyrics(
         if (credits != null) {
             Spacer(Modifier.height(LyricDp.PLAIN_CREDIT_GAP.dp))
             val small = max(size * LyricEm.WRITERS, LyricDp.WRITERS_LEAST)
-            credits.writers?.let { Text(it, color = PDim, fontSize = with(density) { small.dp.toSp() }, textAlign = align.text()) }
+            credits.writers?.let { Text(it, color = PDim, fontSize = with(density) { small.dp.toSp() }, fontFamily = family, textAlign = align.text()) }
             if (credits.links.isNotEmpty()) {
                 if (credits.writers != null) Spacer(Modifier.height((LyricShare.UNISON_GAP * small).dp))
-                FlowRow(horizontalArrangement = align.row()) { for (link in credits.links) PlainLink(link) }
+                FlowRow(horizontalArrangement = align.row()) { for (link in credits.links) PlainLink(link, family) }
             }
         }
         Spacer(Modifier.height(LyricDp.PLAIN_END.dp))
@@ -136,7 +136,7 @@ internal fun PlainLyrics(
 @Immutable
 private class PlainLook(val em: Float, val main: TextStyle, val roman: TextStyle, val translation: TextStyle)
 
-private fun plainStyle(size: TextUnit, weight: FontWeight, family: FontFamily?) = TextStyle(
+private fun plainStyle(size: TextUnit, weight: FontWeight, family: FontFamily) = TextStyle(
     fontFamily = family, fontSize = size, fontWeight = weight, lineHeight = ROW.em,
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
     textDirection = TextDirection.Content,
@@ -255,13 +255,13 @@ private fun PlainLine(
 
 /** A part of Unison's credit. */
 @Composable
-private fun PlainLink(link: CreditText) {
+private fun PlainLink(link: CreditText, family: FontFamily) {
     val opener = LocalUriHandler.current
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val url = link.url
     Text(
-        link.words, color = PDim, fontSize = LyricDp.PLAIN_CREDIT.sp, textDecoration = if (pressed) TextDecoration.Underline else null,
+        link.words, color = PDim, fontSize = LyricDp.PLAIN_CREDIT.sp, fontFamily = family, textDecoration = if (pressed) TextDecoration.Underline else null,
         modifier = if (url == null) Modifier else Modifier.clickable(press, indication = null, role = Role.Button) { opener.open(url) },
     )
 }

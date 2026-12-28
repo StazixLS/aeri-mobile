@@ -138,6 +138,7 @@ sealed interface LinkNews {
  * for as long when something is started outside the app while a computer is picked ([reach]).
  * While a computer shows and controls what the phone plays, it stays up for as long as Android
  * leaves the app its network: while music plays, and about ten minutes after it was paused.
+ * It stays up too while the picked computer's media card is held ([cardUp]).
  * Otherwise nothing runs: no search, no socket, no network watch. Lives in the services,
  * outliving the screen; everything here runs on the main thread, and the work of a connection
  * off it.
@@ -294,9 +295,21 @@ class LinkSession internal constructor(
         }
     }
 
+    /**
+     * The picked computer's media card is to work with the app away, so the connection stays for
+     * it. How long that is, is [CardHold]'s to say. Main thread.
+     */
+    internal var cardUp = false
+        set(v) {
+            if (field == v) return
+            field = v
+            follow()
+        }
+
     /** Starts and ends what the moment asks for. */
     private fun follow() {
-        val held = _now.value.computers.any { it.watches } && controls?.up == true
+        val now = _now.value
+        val held = (now.computers.any { it.watches } && controls?.up == true) || (cardUp && now.picked != null)
         val wanted = (awake || held) && kept.isNotEmpty()
         if (wanted != watching) watchNetworks(wanted)
         // What is changed here is noted even while the app is away: its time counts.

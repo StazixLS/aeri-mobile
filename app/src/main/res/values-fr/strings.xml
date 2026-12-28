@@ -521,6 +521,8 @@
     <string name="toast_picked_up">« %1$s » repris depuis votre autre appareil. Appuyez sur Lire pour continuer.</string>
     <string name="resume_on_open">Reprendre la lecture à l’ouverture de l’application</string>
     <string name="resume_on_open_detail">Reprend le dernier titre là où vous l’avez laissé.</string>
+    <string name="stop_when_closed">Arrêter la musique à la fermeture de l’application</string>
+    <string name="stop_when_closed_detail">Balayer Aeri hors des applications récentes arrête la musique.</string>
     <string name="fade_when_pausing">Fondu sonore lors de la pause</string>
     <string name="fade_when_pausing_detail">Diminue progressivement le volume à la pause et le rétablit à la reprise, en 0,2 seconde. Si cette option est désactivée, la lecture s’arrête et reprend immédiatement.</string>
     <string name="grp_sharing">Partage</string>

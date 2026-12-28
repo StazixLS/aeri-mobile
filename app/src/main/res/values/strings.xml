@@ -512,6 +512,8 @@
     <string name="toast_picked_up">Picked up “%1$s” from your other device. Press play to carry on.</string>
     <string name="resume_on_open">Resume playback when the app opens</string>
     <string name="resume_on_open_detail">Play the last song on from where you left it.</string>
+    <string name="stop_when_closed">Stop music when the app is closed</string>
+    <string name="stop_when_closed_detail">Swiping Aeri away in recent apps stops the music.</string>
     <string name="fade_when_pausing">Fade when pausing</string>
     <string name="fade_when_pausing_detail">Turn the music down when you pause, and back up when you play again, over a fifth of a second. Off, it stops and starts right away.</string>
     <string name="grp_sharing">Sharing</string>
