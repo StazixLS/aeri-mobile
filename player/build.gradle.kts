@@ -21,6 +21,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // A text that has no translation yet is shown in English: that must not fail the build.
+    lint {
+        informational += "MissingTranslation"
+    }
 }
 
 dependencies {
