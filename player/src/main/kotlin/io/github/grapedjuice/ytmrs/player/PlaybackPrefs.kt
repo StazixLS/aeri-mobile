@@ -270,6 +270,9 @@ class PlaybackPrefs(context: Context) {
     /** Has every setting there is on the disk before it returns, with [stamp] beside them ([LINK_STAMP]). False when they could not be saved. */
     internal suspend fun keep(stamp: Long): Boolean = withContext(disk) { prefs.edit().putLong(LINK_STAMP, stamp).commit() }
 
+    /** Has what was changed on the disk before it returns. False when it could not be saved. */
+    internal suspend fun flush(): Boolean = withContext(disk) { prefs.edit().commit() }
+
     /** The number that is beside them. */
     internal suspend fun number(): Long = withContext(disk) { prefs.getLong(LINK_STAMP, 0) }
 
