@@ -80,6 +80,7 @@ class SettingsKindTest {
 
     @Test
     fun `a fade without an overlap is no crossfade to the computer, and stays`() = syncing {
+        playing.loaded.await()
         playing.setBetween(Between.Fade)
         assertEquals("0", kind.items()["crossfade"])
         take("crossfade", "0")
