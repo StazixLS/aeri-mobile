@@ -157,7 +157,7 @@ Tap your picture at the top of Home to open **Settings**. The search box there f
 
 | To… | Do this |
 | --- | --- |
-| **Sign in** | **Settings**, tap the account card, then **Sign in with Google**. If your account has more than one YouTube channel, pick one there too. |
+| **Sign in** | **Settings**, tap the account card, then **Sign in with Google**, or **Use an account on this phone** to have its address filled in. If your account has more than one YouTube channel, pick one there too. |
 | **Play a song next** | Swipe it to the right. Hold a song for its menu, with playlists, downloads, radio and more. |
 | **Skip songs** | Swipe the mini player left for the next song, right for the one before. |
 | **Listen together** | **Settings › Listen together**, or the **⋯** menu in Now Playing and **Jam**. Start a jam and share the code or link. Songs guests play are added to the queue; the host sets how many each guest can have waiting (5 by default). |
@@ -189,10 +189,10 @@ Point Gradle at the SDK with `sdk.dir` in `local.properties` or the `ANDROID_HOM
 ./gradlew assembleRelease -PaeriAbi=armeabi-v7a
 ```
 
-The APKs are in `app/build/outputs/apk/`. To run the tests:
+The APKs are in `app/build/outputs/apk/`. To run the tests, and check that the plain Kotlin modules call nothing Android 8 lacks:
 
 ```sh
-./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest
+./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest animalsnifferMain
 ```
 
 <details>

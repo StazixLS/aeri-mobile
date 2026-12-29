@@ -49,6 +49,9 @@ enum class LyricsProvider(
     /** A file from the phone: never asked for, and not in the order of sources. */
     val local: Boolean get() = this == LocalSynced || this == LocalPlain
 
+    /** Word-timed lyrics that go syllable by syllable. */
+    val syllable: Boolean get() = this == BetterRich || this == UnisonRich || this == BiniRich
+
     /** NetEase is only asked while one of these is on; they start off. */
     val netease: Boolean get() = this == NeteaseWord || this == NeteaseSynced || this == NeteasePlain
 

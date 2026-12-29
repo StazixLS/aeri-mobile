@@ -461,7 +461,8 @@ class Ui(
                 val now = states.filterValues { it.status == DownloadStatus.Done }.keys
                 val before = done
                 done = now
-                if (before != null) keepCovers((now - before).mapNotNull { offline.index[it]?.track })
+                // The song's too, for a music video kept as its song: that is what shows as it plays.
+                if (before != null) keepCovers((now - before).flatMap { id -> offline.index[id]?.let { listOfNotNull(it.track, it.song) }.orEmpty() })
             }
         }
     }

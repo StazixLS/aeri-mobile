@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
@@ -117,13 +118,14 @@ class InnerTube(
             .header("User-Agent", WEB_UA)
             .header("Cookie", CONSENT)
             .build()
-        http.newCall(req).await(20_000).use { resp ->
+        val call = http.newCall(req)
+        call.await(20_000).use { resp ->
             if (!resp.isSuccessful) throw ApiError(resp.code, "")
             // The visitor ID also arrives as a cookie; the page's ytcfg has it too.
             val cookie = resp.headers("Set-Cookie").firstNotNullOfOrNull { c ->
                 c.takeIf { it.startsWith("__Secure-YEC=") }?.removePrefix("__Secure-YEC=")?.substringBefore(';')?.takeIf { it.isNotEmpty() && it.fitsHeader() }
             }
-            val html = resp.body.wholeText()
+            val html = call.reading { resp.body.wholeText() }
             // The full page carries its region; the "not available" one is a short stub.
             if (!html.contains("\"INNERTUBE_CONTEXT_GL\"") && html.length < 100_000) throw Unavailable()
             val visitor = cookie ?: between(html, "\"VISITOR_DATA\":\"", "\"")?.takeIf { it.fitsHeader() } ?: throw IOException("no visitor data on the page")
@@ -233,9 +235,10 @@ class InnerTube(
             }
             .post(json.encodeToString(JsonObject.serializer(), payload).toRequestBody(JSON_TYPE).let { if (once) OneShot(it) else it })
             .build()
-        http.newCall(req).await(15_000).use { resp ->
+        val call = http.newCall(req)
+        call.await(15_000).use { resp ->
             if (session != null) keep(resp.headers("Set-Cookie"), session)
-            val text = resp.body.wholeText()
+            val text = call.reading { resp.body.wholeText() }
             if (!resp.isSuccessful) {
                 val msg = runCatching { json.parseToJsonElement(text)["error"]["message"].str }.getOrNull()
                 throw ApiError(resp.code, msg.orEmpty())
@@ -382,17 +385,26 @@ class InnerTube(
     /**
      * Whether [session]'s account has Premium: YouTube Premium, which youtube.com's logo shows, or
      * YouTube Music Premium, which the logo doesn't show for an account with that alone and
-     * YouTube Music's account menu does. Either yes is enough, and the menu is only asked when the
-     * logo didn't give one. Fails with an [IOException] when neither said yes and one of the two
-     * couldn't be asked or read.
+     * YouTube Music's account menu does. Both are asked at once and the first yes is enough.
+     * Fails with an [IOException] when neither said yes and one of the two couldn't be asked
+     * or read.
      */
-    suspend fun isPremium(session: Session): Boolean {
-        val logo = runCatching { logoSaysPremium(session) }.onFailure { if (it is CancellationException) throw it }
-        if (logo.getOrNull() == true) return true
-        val menu = runCatching { menuSaysPremium(session) }.onFailure { if (it is CancellationException) throw it }
-        if (menu.getOrNull() == true) return true
-        (logo.exceptionOrNull() ?: menu.exceptionOrNull())?.let { throw IOException("couldn't tell whether the account has Premium", it) }
-        return false
+    suspend fun isPremium(session: Session): Boolean = coroutineScope {
+        suspend fun answer(ask: suspend () -> Boolean) = runCatching { ask() }.onFailure { if (it is CancellationException) throw it }
+        val asks = listOf(async { answer { logoSaysPremium(session) } }, async { answer { menuSaysPremium(session) } })
+        var waiting = asks
+        var failure: Throwable? = null
+        while (waiting.isNotEmpty()) {
+            val (done, said) = select { waiting.forEach { ask -> ask.onAwait { ask to it } } }
+            if (said.getOrNull() == true) {
+                asks.forEach { it.cancel() }
+                return@coroutineScope true
+            }
+            failure = failure ?: said.exceptionOrNull()
+            waiting = waiting - done
+        }
+        failure?.let { throw IOException("couldn't tell whether the account has Premium", it) }
+        false
     }
 
     /**
@@ -432,9 +444,10 @@ class InnerTube(
             .apply { sign(this, session, origin) }
             .post(json.encodeToString(JsonObject.serializer(), body).toRequestBody(JSON_TYPE))
             .build()
-        http.newCall(req).await(15_000).use { resp ->
+        val call = http.newCall(req)
+        call.await(15_000).use { resp ->
             keep(resp.headers("Set-Cookie"), session)
-            val text = resp.body.wholeText()
+            val text = call.reading { resp.body.wholeText() }
             if (!resp.isSuccessful) throw ApiError(resp.code, "")
             val logo = json.parseToJsonElement(text)["topbar"]["desktopTopbarRenderer"]["logo"]["topbarLogoRenderer"]
             val tooltip = logo["tooltipText"].toString().lowercase()
