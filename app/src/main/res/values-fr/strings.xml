@@ -167,6 +167,7 @@
     <string name="close_lyrics">Fermer les paroles</string>
     <string name="lyrics_options">Options des paroles</string>
     <string name="done">Terminé</string>
+    <string name="sync_syllable">Synchronisé par syllabe</string>
     <string name="sync_word">Synchronisé par mot</string>
     <string name="sync_line">Synchronisé par ligne</string>
     <string name="sync_none">Non synchronisé</string>
@@ -190,6 +191,7 @@
     <string name="sync_label">Synchro</string>
     <string name="alignment_label">Alignement</string>
     <string name="timing_offset">Décalage</string>
+    <string name="source_syllable">%1$s, synchronisées par syllabe</string>
     <string name="source_word">%1$s, synchronisées par mot</string>
     <string name="source_synced">%1$s, synchronisées</string>
     <string name="source_plain">%1$s, non synchronisées</string>
@@ -263,6 +265,8 @@
     <string name="sign_in_title">Se connecter à YouTube Music</string>
     <string name="sign_in_loading">Chargement…</string>
     <string name="sign_in_with_google">Se connecter avec Google</string>
+    <string name="sign_in_phone_account">Utiliser un compte de ce téléphone</string>
+    <string name="sign_in_phone_account_detail">Choisissez-le dans la liste, et son adresse est remplie sur la page de Google.</string>
     <string name="sign_in_explain">Vos titres aimés, playlists, albums, artistes et votre historique, depuis votre compte YouTube Music.</string>
     <string name="sign_in_privacy">La page de connexion de Google s’ouvre, et l’application ne voit jamais votre mot de passe. Ensuite, l’application garde la session chiffrée sur ce téléphone et efface les données de la page.</string>
     <string name="sign_in_pitch">Connectez-vous pour retrouver votre bibliothèque YouTube Music</string>
@@ -310,6 +314,8 @@
     <string name="set_about_detail">Aeri %1$s · open source</string>
     <string name="audio_quality">Qualité audio</string>
     <string name="audio_quality_detail">Élevée correspond à 256 kbit/s au lieu de 128 kbit/s, pour les comptes YouTube Premium ou YouTube Music Premium, qui commencent avec ce réglage. Économie choisit les flux les plus légers. S’applique à partir du titre suivant.</string>
+    <string name="music_premium">Mon compte a YouTube Music Premium</string>
+    <string name="music_premium_detail">À activer si Élevée ne donne pas 256 kbit/s alors que vous avez YouTube Premium ou YouTube Music Premium. Certains titres n’ont pas de version à 256 kbit/s.</string>
     <string name="quality_high">Élevée</string>
     <string name="quality_standard">Standard</string>
     <string name="quality_saver">Économie</string>

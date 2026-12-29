@@ -42,6 +42,8 @@
 
     <!-- Settings › Computer: the row and its page. -->
     <string name="link_page">Ordinateur</string>
+    <!-- What the search in Settings calls the switch "Same settings as (computer)". -->
+    <string name="find_share_settings">Mêmes réglages qu’un ordinateur</string>
     <!-- What the search in Settings calls the switch "Share my sources with (computer)". -->
     <string name="find_share_sources">Partager mes sources avec un ordinateur</string>
     <!-- What the search in Settings calls the switch "Share my listening history with (computer)". -->
@@ -56,9 +58,14 @@
     <string name="link_kind_hidden">titres et artistes masqués</string>
     <string name="link_kind_sources">sources</string>
     <string name="link_kind_plays">historique d’écoute</string>
+    <string name="link_kind_settings">réglages de lecture et des listes</string>
     <string name="link_sync_now">Synchroniser maintenant</string>
     <string name="link_synced">Tout ce qui se synchronise avec %1$s a été vérifié</string>
     <string name="link_syncs_note">L’égaliseur, la normalisation et les titres et artistes masqués restent identiques tant que les deux sont connectés : le dernier changement compte. L’historique d’écoute aussi, une fois son partage activé ici et sur l’ordinateur.</string>
+    <string name="link_share_settings">Mêmes réglages que %1$s</string>
+    <string name="link_share_settings_detail">Lecture automatique, lecture sans coupure, fondu enchaîné, passage des silences, masquage du contenu explicite, etc. : un changement d’un côté se fait aussi de l’autre. Les ordinateurs où c’est activé les partagent par ce téléphone.</string>
+    <string name="link_share_settings_off">Quand vous l’activez, ce téléphone prend les réglages de %1$s.</string>
+    <string name="link_share_settings_there">Aeri sur %1$s est trop ancien pour cela : mettez-le à jour.</string>
     <string name="link_share_sources">Partager mes sources avec %1$s</string>
     <string name="link_share_sources_detail">Envoie à %1$s les adresses de vos sources, avec les clés qu’elles contiennent, par la connexion chiffrée.</string>
     <string name="link_share_sources_off">Désactivé tant que vous ne l’activez pas, ici et sur %1$s, car toute personne qui a une adresse peut utiliser cette source.</string>
