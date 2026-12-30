@@ -260,6 +260,9 @@
     <string name="sign_in">Sign in</string>
     <string name="sign_in_title">Sign in to YouTube Music</string>
     <string name="sign_in_loading">Loading…</string>
+    <string name="sign_in_checking">Checking your account…</string>
+    <string name="sign_in_finish">Finish sign-in</string>
+    <string name="sign_in_retry">Aeri could not confirm your account. Make sure you are signed in to YouTube Music, then try again here.</string>
     <string name="sign_in_with_google">Sign in with Google</string>
     <string name="sign_in_phone_account">Use an account on this phone</string>
     <string name="sign_in_phone_account_detail">Pick it from the list, and its address is filled in on Google\'s page.</string>

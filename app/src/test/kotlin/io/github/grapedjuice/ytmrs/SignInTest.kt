@@ -1,10 +1,42 @@
 package io.github.grapedjuice.ytmrs
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SignInTest {
+    @Test
+    fun onlyTheMusicOriginCanFinishGoogleSignIn() {
+        for (url in listOf(SignInSite.YouTube.done, "https://music.youtube.com", "https://music.youtube.com?authuser=1",
+            "https://MUSIC.YouTube.com:443/library", "https://music.youtube.com/#home")) assertTrue(url, onMusic(url))
+        for (url in listOf(null, SignInSite.YouTube.start, "http://music.youtube.com/", "https://music.youtube.com:8443/",
+            "https://music.youtube.com.example.org/", "https://music.youtube.com@other.example/",
+            "https://other.example/?next=https://music.youtube.com/")) assertFalse(url, onMusic(url))
+    }
+
+    @Test
+    fun lateMusicCookiesArePickedUpWithoutAnotherPageLoad() = runBlocking {
+        val valid = "SID=x; __Secure-3PAPISID=ready"
+        val lines = listOf("SAPISID=; SID=x", valid).iterator()
+        assertEquals(valid, awaitMusicCookie { lines.next() })
+    }
+
+    @Test
+    fun closingDuringTheWaitStopsFurtherReads() = runBlocking {
+        var reads = 0
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
+            awaitMusicCookie { reads++; null }
+        }
+        job.cancelAndJoin()
+        assertEquals(1, reads)
+    }
+
     private fun goes(way: SpotifyWay, vararg urls: String) = urls.forEach { assertEquals(it, way, spotifyWay(it)) }
 
     @Test
