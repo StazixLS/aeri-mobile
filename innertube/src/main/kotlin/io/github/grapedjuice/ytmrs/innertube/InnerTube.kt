@@ -306,6 +306,7 @@ class InnerTube(
         // The results page can redirect to consent or omit the account configuration.
         // Try Music itself too. Never follow a redirect with the manually supplied Cookie header.
         val direct = http.newBuilder().followRedirects(false).build()
+        var redirect: Int? = null
         for (url in listOf("https://www.youtube.com/results?search_query=", ORIGIN)) {
             val req = Request.Builder()
                 .url(url)
@@ -313,7 +314,9 @@ class InnerTube(
                 .header("Cookie", sent)
                 .build()
             direct.newCall(req).await(15_000).use { resp ->
-                if (!resp.isRedirect) {
+                if (resp.isRedirect) {
+                    if (redirect == null) redirect = resp.code
+                } else {
                     if (!resp.isSuccessful) throw ApiError(resp.code, "")
                     val session = Session.fromPage(sent, resp.body.wholeText())
                     if (session != null) {
@@ -323,6 +326,9 @@ class InnerTube(
                 }
             }
         }
+        // A redirect (e.g. a traffic challenge) leaves the check inconclusive. A false
+        // NotSignedIn here would also erase an existing account during a session recheck.
+        redirect?.let { throw ApiError(it, "") }
         throw NotSignedIn()
     }
 

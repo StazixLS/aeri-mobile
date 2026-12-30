@@ -164,6 +164,24 @@ class AccountTest {
     }
 
     @Test
+    fun anUnconfirmedSessionWithAnyRedirectIsNotAConfirmedSignOut() = runBlocking {
+        for ((results, music) in listOf(302 to 302, 307 to 200, 200 to 303)) {
+            val hosts = mutableListOf<String>()
+            val api = InnerTube(OkHttpClient.Builder().addInterceptor { chain ->
+                val request = chain.request()
+                hosts += request.url.host
+                val code = if (request.url.host == "www.youtube.com") results else music
+                Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("").code(code)
+                    .apply { if (code != 200) header("Location", "https://other.example/") }
+                    .body("""{"LOGGED_IN":false}""".toResponseBody()).build()
+            }.build())
+            val failure = assertFailsWith<ApiError> { api.sessionFromCookie("SAPISID=maybe") }
+            assertEquals(if (results != 200) results else music, failure.status)
+            assertEquals(listOf("www.youtube.com", "music.youtube.com"), hosts)
+        }
+    }
+
+    @Test
     fun twoSignedOutPagesStillRejectSignIn() = runBlocking {
         val cookies = mutableListOf<String?>()
         val api = InnerTube(answering("""{"LOGGED_IN":false}""", cookies))
