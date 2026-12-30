@@ -21,6 +21,18 @@ class SignInTest {
     }
 
     @Test
+    fun aLateNavigationCanStartVerificationAndAnEarlyTapExplainsWhatToDo() {
+        for (url in listOf(null, SignInSite.YouTube.start, "https://music.youtube.com.example.org/")) {
+            assertEquals(MusicCheck.Wait, musicCheck(url, manual = false, running = false))
+            assertEquals(MusicCheck.ShowInstructions, musicCheck(url, manual = true, running = false))
+        }
+        for (manual in listOf(false, true)) {
+            assertEquals(MusicCheck.Wait, musicCheck(SignInSite.YouTube.done, manual, running = true))
+            assertEquals(MusicCheck.Start, musicCheck(SignInSite.YouTube.done, manual, running = false))
+        }
+    }
+
+    @Test
     fun lateMusicCookiesArePickedUpWithoutAnotherPageLoad() = runBlocking {
         val valid = "SID=x; __Secure-3PAPISID=ready"
         val lines = listOf("SAPISID=; SID=x", valid).iterator()
