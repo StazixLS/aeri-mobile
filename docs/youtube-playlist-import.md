@@ -16,6 +16,10 @@ Without the property, Gradle leaves out the import code, resources and Play serv
 
 ## Try it
 
+| Default build | Import enabled | Android picker on a phone without accounts |
+| --- | --- | --- |
+| ![Spotify and files](youtube-playlist-import/default.png) | ![YouTube import above Spotify](youtube-playlist-import/enabled.png) | ![Android offers to add an account](youtube-playlist-import/picker.png) |
+
 1. Open **Import playlists** while signed out of Music. Tap **Import a YouTube playlist**. Cancel the Android account picker and check that nothing was saved.
 2. Choose a test account. Decline consent, then try again and allow access. Google may ask for verification or reuse a previous grant.
 3. Pick a playlist you own with more than 50 videos. Check the counts and cancel. Repeat and tap **Save on phone**. Check order, duplicates and the local copy after restarting. The copy contains video references and metadata. No audio is downloaded.
