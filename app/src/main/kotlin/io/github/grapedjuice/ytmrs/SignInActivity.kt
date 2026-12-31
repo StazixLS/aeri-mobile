@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.StrictMode
 import android.view.ViewGroup.LayoutParams
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebStorage
@@ -204,6 +205,7 @@ internal suspend fun verifyMusicSession(
  */
 class SignInActivity : ComponentActivity() {
     private var web by mutableStateOf<WebView?>(null)
+    private var rendererLost by mutableStateOf(false)
     private var done = false
     private var page by mutableStateOf("")
     private var verification: Job? = null
@@ -249,8 +251,17 @@ class SignInActivity : ComponentActivity() {
                             )
                         }
                     }
-                    // This control belongs to Aeri. Its visibility must not depend on WebView callbacks.
-                    if (site == SignInSite.YouTube) {
+                    if (rendererLost) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text(stringResource(R.string.sign_in_page_closed), color = Ytm.text, modifier = Modifier.padding(bottom = 12.dp))
+                            SheetButton(stringResource(R.string.retry), filled = true, enabled = true) {
+                                if (rendererLost && !done && !isFinishing && !isDestroyed) {
+                                    rendererLost = false
+                                    makeWeb()
+                                }
+                            }
+                        }
+                    } else if (site == SignInSite.YouTube) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
                             problem?.let {
                                 Text(
@@ -309,6 +320,22 @@ class SignInActivity : ComponentActivity() {
             if (site == SignInSite.YouTube) userAgentString = userAgentString.replace("; wv", "").replace(Regex("Version/\\d+(\\.\\d+)* "), "")
         }
         view.webViewClient = object : WebViewClient() {
+            /** Android can reclaim the renderer while the user is approving a prompt in another app. */
+            override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (web === v) {
+                    verification?.cancel()
+                    verification = null
+                    checking = false
+                    problem = null
+                    page = ""
+                    otherAccount = false
+                    wipe(rendererGone = true)
+                    // Restart only on request, so a crashing page cannot start a reload loop.
+                    rendererLost = true
+                }
+                return true
+            }
+
             /** Asked about redirects too. Frames in a page are left alone: Spotify's check that a person signs in is one. */
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 if (site != SignInSite.Spotify || !request.isForMainFrame) return false
@@ -324,6 +351,7 @@ class SignInActivity : ComponentActivity() {
 
             /** The few ways to a page that aren't asked about above (a form sent there) end here. */
             override fun onPageStarted(v: WebView, url: String, favicon: Bitmap?) {
+                if (web !== v || done) return
                 if (site == SignInSite.YouTube) {
                     verification?.cancel()
                     verification = null
@@ -359,6 +387,7 @@ class SignInActivity : ComponentActivity() {
             }
 
             override fun onPageFinished(v: WebView, url: String) {
+                if (web !== v || done) return
                 // A page that was stopped ends up here too, with its address: Spotify's is still the one that shows.
                 if (site == SignInSite.YouTube) {
                     checkMusic(v)
@@ -445,7 +474,7 @@ class SignInActivity : ComponentActivity() {
     }
 
     /** Nothing of the sign-in stays in the WebView: cookies, storage, cache, history, form data. */
-    private fun wipe() {
+    private fun wipe(rendererGone: Boolean = false) {
         val view = web ?: return
         web = null
         pages--
@@ -454,10 +483,12 @@ class SignInActivity : ComponentActivity() {
             clearCookies()
             WebStorage.getInstance().deleteAllData()
         }
-        view.stopLoading()
-        view.clearCache(true)
-        view.clearHistory()
-        view.clearFormData()
+        if (!rendererGone) {
+            view.stopLoading()
+            view.clearCache(true)
+            view.clearHistory()
+            view.clearFormData()
+        }
         (view.parent as? android.view.ViewGroup)?.removeView(view)
         view.destroy()
     }

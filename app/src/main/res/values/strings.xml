@@ -260,6 +260,7 @@
     <string name="sign_in">Sign in</string>
     <string name="sign_in_title">Sign in to YouTube Music</string>
     <string name="sign_in_loading">Loading…</string>
+    <string name="sign_in_page_closed">The sign-in page closed unexpectedly. Try again to open a new page.</string>
     <string name="sign_in_checking">Checking your account…</string>
     <string name="sign_in_finish">Finish sign-in</string>
     <string name="sign_in_continue">Complete the Google prompts first. Aeri can check your account when YouTube Music opens here.</string>
