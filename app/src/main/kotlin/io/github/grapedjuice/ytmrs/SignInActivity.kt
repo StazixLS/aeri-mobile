@@ -155,9 +155,24 @@ internal suspend fun awaitMusicCookie(read: () -> String?): String? {
     return null
 }
 
+// SIDCC and its secure variants can rotate during an otherwise successful sign-in.
+private val loginCookies = listOf(
+    "SAPISID", "__Secure-1PAPISID", "__Secure-3PAPISID",
+    "SID", "__Secure-1PSID", "__Secure-3PSID", "LOGIN_INFO",
+    "__Secure-1PSIDTS", "__Secure-3PSIDTS",
+)
+
+private fun sameLogin(before: String, after: String?): Boolean {
+    if (after == null) return false
+    if (before == after) return true
+    val old = Session(before)
+    val fresh = Session(after)
+    return loginCookies.all { old.cookieValue(it) == fresh.cookieValue(it) }
+}
+
 /**
  * The page may finish while the first request is in flight. Check again without needing another
- * navigation event. Never attach a changed set of cookies to an account verified with the old set.
+ * navigation event. Never save a verification result if the login cookies have changed.
  */
 internal suspend fun verifyMusicSession(
     read: () -> String?,
@@ -176,8 +191,8 @@ internal suspend fun verifyMusicSession(
             return null
         }
         currentCoroutineContext().ensureActive()
-        // Keep any Set-Cookie updates from the verification response when the WebView is stable.
-        if (read() == line) return verified
+        // Keep Set-Cookie updates from the verified response even if unrelated cookies changed.
+        if (sameLogin(line, read())) return verified
         failure = NotSignedIn()
         return null
     }
@@ -389,11 +404,11 @@ class SignInActivity : ComponentActivity() {
             override fun onPageFinished(v: WebView, url: String) {
                 if (web !== v || done) return
                 // A page that was stopped ends up here too, with its address: Spotify's is still the one that shows.
+                page = v.url ?: url
                 if (site == SignInSite.YouTube) {
                     checkMusic(v)
                     return
                 }
-                page = v.url ?: url
                 if (page.startsWith(site.done)) cookieValue(cookies.getCookie(site.done), "sp_dc")?.let { finishWith(it) }
             }
         }

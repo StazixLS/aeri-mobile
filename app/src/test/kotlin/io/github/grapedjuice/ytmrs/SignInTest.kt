@@ -77,6 +77,45 @@ class SignInTest {
     }
 
     @Test
+    fun rotatingSidccDoesNotDiscardAVerifiedSession() = runBlocking {
+        for (name in listOf("SIDCC", "__Secure-1PSIDCC", "__Secure-3PSIDCC")) {
+            var line = "SAPISID=x; $name=before"
+            val verified = Session("SAPISID=x; $name=server", user = "1")
+            val result = verifyMusicSession({ line }, {
+                line = "SAPISID=x; $name=after"
+                verified
+            }, pause = { error("Unexpected retry for $name") })
+            assertSame(verified, result)
+        }
+    }
+
+    @Test
+    fun changesToLoginCookiesRequireAnotherCheck() = runBlocking {
+        for (name in listOf("__Secure-1PAPISID", "__Secure-3PAPISID", "SID", "LOGIN_INFO",
+            "__Secure-1PSID", "__Secure-3PSID", "__Secure-1PSIDTS", "__Secure-3PSIDTS")) {
+            var line = "SAPISID=x; $name=before"
+            val result = verifyMusicSession({ line }, { candidate ->
+                line = "SAPISID=x; $name=after"
+                Session(candidate)
+            }, pause = {})
+            assertEquals(name, line, result?.cookie)
+        }
+    }
+
+    @Test
+    fun leavingMusicWhileVerifyingDiscardsTheResult() {
+        var line: String? = "SAPISID=x"
+        assertThrows(NotSignedIn::class.java) {
+            runBlocking {
+                verifyMusicSession({ line }, { candidate ->
+                    line = null
+                    Session(candidate)
+                }, pause = {})
+            }
+        }
+    }
+
+    @Test
     fun redirectsAreRetriedBrieflyButRateLimitsAreNotRetried() {
         for (code in listOf(302, 429)) {
             val waits = mutableListOf<Long>()
