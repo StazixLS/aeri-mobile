@@ -70,9 +70,13 @@ import io.github.grapedjuice.ytmrs.ui.openInBrowser
 import io.github.grapedjuice.ytmrs.ui.tight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLEncoder
@@ -148,6 +152,45 @@ internal suspend fun awaitMusicCookie(read: () -> String?): String? {
         if (line != null && Session(line).hasSigningCookie()) return line
     }
     return null
+}
+
+/**
+ * The page may finish while the first request is in flight. Check again without needing another
+ * navigation event. Never attach a changed set of cookies to an account verified with the old set.
+ */
+internal suspend fun verifyMusicSession(
+    read: () -> String?,
+    verify: suspend (String) -> Session,
+    pause: suspend (Long) -> Unit = { delay(it) },
+): Session? {
+    val first = awaitMusicCookie(read) ?: return null
+    var failure: IOException = NotSignedIn()
+    suspend fun attempt(line: String): Session? {
+        val verified = try {
+            verify(line)
+        } catch (e: IOException) {
+            // A signed-out response or a redirect can be temporary during the Google handoff.
+            if (e !is NotSignedIn && !(e is ApiError && e.status in 300..399)) throw e
+            failure = e
+            return null
+        }
+        currentCoroutineContext().ensureActive()
+        // Keep any Set-Cookie updates from the verification response when the WebView is stable.
+        if (read() == line) return verified
+        failure = NotSignedIn()
+        return null
+    }
+
+    attempt(first)?.let { return it }
+    return withTimeoutOrNull(6_000) {
+        for (wait in listOf(500L, 1_000L, 1_500L)) {
+            pause(wait)
+            val fresh = read() ?: continue
+            if (!Session(fresh).hasSigningCookie()) continue
+            attempt(fresh)?.let { return@withTimeoutOrNull it }
+        }
+        null
+    } ?: throw failure
 }
 
 /**
@@ -360,18 +403,15 @@ class SignInActivity : ComponentActivity() {
             try {
                 // A manual retry also waits for pending cookies. Show progress immediately.
                 checking = true
-                val line = awaitMusicCookie(::read)
+                val account = AppModel.get(this@SignInActivity).account
+                val session = verifyMusicSession(::read, account::verifySignIn)
                 if (!current()) return@launch
-                if (line == null) {
+                if (session == null) {
                     problem = R.string.sign_in_missing_session
                     return@launch
                 }
-                val account = AppModel.get(this@SignInActivity).account
-                val session = account.verifySignIn(line)
-                if (current()) {
-                    account.completeSignIn(session)
-                    finishWith(null)
-                }
+                account.completeSignIn(session)
+                finishWith(null)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
