@@ -128,6 +128,7 @@ internal fun ImportPage(model: AppModel) {
             item(key = "title") { PageTitle(title, Modifier.padding(top = statusTop() + 60.dp, bottom = 6.dp)) }
             when (s.step) {
                 ImportStep.None -> item(key = "start") {
+                    YouTubeImport(model)
                     Start(
                         spotify, s.problem, signInToSpotify, openFile = { pick(ui, open, arrayOf("*/*")) },
                         readYours = { importer.readLibrary() },

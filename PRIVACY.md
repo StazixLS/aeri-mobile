@@ -19,6 +19,7 @@ Only when you use the feature:
 - **Audio sources you add:** the title and artist of your songs, at the address you gave.
 - **Animated covers:** off until you turn them on. While Now Playing is open, Apple Music gets the title, artist and album of the song playing, and the clip is downloaded from Apple.
 - **Links and playlist import:** Spotify, Apple, Shazam or TikTok, to read the link.
+- **[Experimental YouTube import](docs/youtube-playlist-import.md)** is only in builds that enable it. Google Play services asks for read access to the YouTube account you choose. Aeri uses that access to list your playlists and read the one you pick. Aeri keeps the access token in memory during the import. The playlist you save is like any other local playlist, including in backups you make. You can delete the copy in Aeri and remove access separately in your [Google Account](https://myaccount.google.com/connections).
 - **Signing in to Spotify:** you sign in on Spotify's own page. The app keeps only Spotify's sign-in cookie, encrypted on your phone. It goes to Spotify alone, is only used to read your name, playlists and Liked Songs for an import, and is never put in a backup. **Sign out of Spotify** on the import page removes it.
 
 My two servers run on Cloudflare, which may log requests. For Listen together, that can include your name.

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_service">YouTube</string>
+    <string name="youtube_import">Import a YouTube playlist</string>
+    <string name="youtube_detail">Choose a Google account on this phone and grant read-only access. This saves a local copy and leaves your YouTube Music sign-in unchanged.</string>
+    <string name="youtube_access_failed">Google could not grant read access. Check the selected account and try again.</string>
+    <string name="youtube_refused">YouTube could not provide this playlist or list of playlists. Try again later.</string>
+    <string name="youtube_empty">No playlists were found for this account.</string>
+    <string name="youtube_no_videos">This playlist has no available videos to import.</string>
+    <string name="youtube_too_many">This import exceeds the limit of 5,000 entries. Choose a smaller playlist.</string>
+    <string name="youtube_summary">%1$d selected · %2$d skipped (duplicates or unavailable)</string>
+    <string name="youtube_save">Save on phone</string>
+    <plurals name="youtube_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+</resources>

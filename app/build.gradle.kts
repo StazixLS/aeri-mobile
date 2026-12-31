@@ -125,7 +125,16 @@ androidComponents {
     }
 }
 
+// Optional read-only playlist import. The default APK does not include Google Play services.
+val youtubeImport = providers.gradleProperty("youtubeImport").orNull == "true"
+
 android {
+    sourceSets.named("main") {
+        kotlin.directories.add(if (youtubeImport) "src/youtubeImport/kotlin" else "src/noYoutubeImport/kotlin")
+        if (youtubeImport) res.directories.add("src/youtubeImport/res")
+    }
+    if (youtubeImport) sourceSets.named("test") { kotlin.directories.add("src/youtubeImportTest/kotlin") }
+
     namespace = "io.github.grapedjuice.ytmrs"
     // The NDK the :solver module builds with: also strips its library when the APK is packed.
     ndkVersion = "27.3.13750724"
@@ -224,6 +233,7 @@ android {
 }
 
 dependencies {
+    if (youtubeImport) implementation(libs.play.services.auth)
     implementation(project(":player"))
     implementation(project(":innertube"))
 

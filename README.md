@@ -218,6 +218,8 @@ Without that file it falls back to the debug key, so it installs for testing but
 
 Last.fm scrobbling needs `YTM_LASTFM_API_KEY` and `YTM_LASTFM_API_SECRET` set in the environment at build time. A build without them leaves Last.fm off. Get a key at [last.fm/api](https://www.last.fm/api/account/create).
 
+For an experimental build that can copy one YouTube playlist from a Google account on the phone, see [YouTube playlist import](docs/youtube-playlist-import.md). This option is off by default.
+
 Official releases have an access key for the lyrics proxy (`lyrics.aerimusic.app`), from `LYRICS_PROXY_KEY` in the environment at build time. They send it to that address only, with the app's version, the phone's processor type and the release channel. The key is the same in every copy of a release. A build without one sends none of this, and loses the lyrics that come through the proxy once it asks for a key. Never commit a key, and don't share `app/build/` after building with one.
 
 </details>
